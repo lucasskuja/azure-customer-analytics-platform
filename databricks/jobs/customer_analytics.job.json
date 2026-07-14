@@ -1,0 +1,52 @@
+{
+  "name": "job_curated_customer_analytics",
+  "max_concurrent_runs": 1,
+  "timeout_seconds": 10800,
+  "email_notifications": {"no_alert_for_skipped_runs": true},
+  "parameters": [
+    {"name": "raw_path", "default": ""},
+    {"name": "contract_path", "default": "/Workspace/Shared/customer-analytics/contracts/customer.yaml"},
+    {"name": "library_path", "default": "/Workspace/Shared/customer-analytics/databricks/libs"}
+  ],
+  "job_clusters": [
+    {
+      "job_cluster_key": "customer_analytics_cluster",
+      "new_cluster": {
+        "spark_version": "<approved-lts-runtime>",
+        "node_type_id": "<environment-node-type>",
+        "data_security_mode": "SINGLE_USER",
+        "autoscale": {"min_workers": 1, "max_workers": 4},
+        "custom_tags": {
+          "workload": "customer-analytics",
+          "owner": "data-platform"
+        }
+      }
+    }
+  ],
+  "tasks": [
+    {
+      "task_key": "standardize_customers",
+      "job_cluster_key": "customer_analytics_cluster",
+      "notebook_task": {
+        "notebook_path": "/Shared/customer-analytics/standardize_customers",
+        "base_parameters": {
+          "run_id": "{{job.run_id}}",
+          "batch_id": "{{job.run_id}}",
+          "raw_path": "{{job.parameters.raw_path}}",
+          "contract_path": "{{job.parameters.contract_path}}",
+          "library_path": "{{job.parameters.library_path}}"
+        }
+      },
+      "max_retries": 2,
+      "min_retry_interval_millis": 60000,
+      "retry_on_timeout": true
+    },
+    {
+      "task_key": "build_customer_360",
+      "depends_on": [{"task_key": "standardize_customers"}],
+      "job_cluster_key": "customer_analytics_cluster",
+      "notebook_task": {"notebook_path": "/Shared/customer-analytics/build_customer_360"},
+      "max_retries": 1
+    }
+  ]
+}

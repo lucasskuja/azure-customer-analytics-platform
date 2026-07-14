@@ -1,0 +1,15 @@
+{
+  "name": "ls_adls_raw",
+  "properties": {
+    "annotations": ["managed-identity", "raw-zone"],
+    "type": "AzureBlobFS",
+    "typeProperties": {
+      "url": "https://<storage-account>.dfs.core.windows.net/"
+    },
+    "connectVia": {
+      "referenceName": "AutoResolveIntegrationRuntime",
+      "type": "IntegrationRuntimeReference"
+    }
+  }
+}
+

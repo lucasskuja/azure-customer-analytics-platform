@@ -1,0 +1,12 @@
+flowchart LR
+    DEV["Feature branch"] --> PR["Pull request"]
+    PR --> CI["CI: JSON, Python, SQL, contracts, Terraform"]
+    CI --> REVIEW["Engineering + owner review"]
+    REVIEW --> MAIN["Merge to main"]
+    MAIN --> PLAN["Terraform plan\ndev"]
+    PLAN --> DEVDEP["Deploy infra + artifacts\ndev"]
+    DEVDEP --> TEST["Smoke and data-contract tests"]
+    TEST --> APPROVE["Protected environment approval"]
+    APPROVE --> PROD["Promote immutable release\nproduction"]
+    PROD --> VERIFY["Post-deploy verification"]
+

@@ -1,0 +1,23 @@
+{
+  "name": "ds_rest_entity",
+  "properties": {
+    "linkedServiceName": {
+      "referenceName": "ls_source_rest",
+      "type": "LinkedServiceReference",
+      "parameters": {
+        "base_url": "@dataset().base_url"
+      }
+    },
+    "parameters": {
+      "base_url": {"type": "String"},
+      "relative_url": {"type": "String"}
+    },
+    "annotations": [],
+    "type": "RestResource",
+    "typeProperties": {
+      "relativeUrl": "@dataset().relative_url"
+    },
+    "schema": []
+  }
+}
+

@@ -1,0 +1,10 @@
+flowchart LR
+    S["Operational sources"] -->|"incremental extract / event"| R["Raw\nsource-faithful, append-only"]
+    R -->|"schema and quality gate"| Q{"Contract valid?"}
+    Q -->|"no"| X["Quarantine\nreason + payload reference"]
+    Q -->|"yes"| T["Standardized\ntyped, deduplicated, conformed"]
+    T -->|"business rules"| C["Curated\nCustomer 360, KPI, funnel, features"]
+    C -->|"controlled publish"| V["Serving\nAzure SQL views and marts"]
+    V --> P["Power BI / consumers"]
+    C --> D["Data science / activation"]
+

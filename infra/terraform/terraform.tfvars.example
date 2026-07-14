@@ -1,0 +1,10 @@
+environment         = "dev"
+location            = "eastus2"
+instance_suffix     = "a1b2c3"
+owner               = "data-platform"
+cost_center         = "analytics"
+sql_admin_login     = "sg-data-platform-admins"
+sql_admin_object_id = "00000000-0000-0000-0000-000000000000"
+sql_sku_name        = "S0"
+databricks_sku      = "premium"
+

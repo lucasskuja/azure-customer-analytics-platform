@@ -1,0 +1,4 @@
+azure-functions==1.23.0
+azure-identity==1.23.0
+azure-storage-blob==12.25.1
+

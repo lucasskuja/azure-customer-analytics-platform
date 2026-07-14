@@ -1,0 +1,93 @@
+apiVersion: platform.acme.io/v1
+kind: DataContract
+metadata:
+  name: crm-customer
+  version: 1.0.0
+  owner: customer-analytics
+  contact: data-platform@example.com
+spec:
+  domain: crm
+  entity: customer
+  description: Canonical source contract for customer master ingestion.
+  grain: One current source record per CRM customer identifier.
+  classification: restricted
+  source:
+    system: crm
+    delivery: incremental
+    watermarkField: updated_at
+  keys:
+    primary:
+      - customer_id
+  schema:
+    - name: customer_id
+      type: string
+      nullable: false
+      classification: confidential
+    - name: email
+      type: string
+      nullable: true
+      classification: restricted
+    - name: country_code
+      type: string
+      nullable: true
+      classification: internal
+    - name: status
+      type: string
+      nullable: false
+      classification: internal
+    - name: consent_marketing
+      type: boolean
+      nullable: false
+      classification: restricted
+    - name: created_at
+      type: timestamp
+      nullable: false
+      classification: internal
+    - name: updated_at
+      type: timestamp
+      nullable: false
+      classification: internal
+  quality:
+    - id: customer-id-required
+      dimension: completeness
+      type: not_null
+      column: customer_id
+      expression: customer_id IS NOT NULL
+      severity: error
+      threshold: 1.0
+    - id: customer-id-unique
+      dimension: uniqueness
+      type: unique
+      columns:
+        - customer_id
+      expression: COUNT(*) = COUNT(DISTINCT customer_id)
+      severity: error
+      threshold: 1.0
+    - id: customer-status-valid
+      dimension: validity
+      type: accepted_values
+      column: status
+      values:
+        - active
+        - inactive
+        - prospect
+        - deleted
+      expression: status IN ('active', 'inactive', 'prospect', 'deleted')
+      severity: error
+      threshold: 0.995
+    - id: country-code-format
+      dimension: validity
+      type: regex
+      column: country_code
+      pattern: "^[A-Z]{2}$"
+      allowNull: true
+      expression: country_code IS NULL OR country_code RLIKE '^[A-Z]{2}$'
+      severity: warning
+      threshold: 0.99
+  serviceLevel:
+    frequency: daily
+    availableByUtc: "06:00"
+    freshnessHours: 24
+  compatibility:
+    mode: backward
+    deprecationNoticeDays: 90

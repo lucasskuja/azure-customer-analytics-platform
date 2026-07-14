@@ -1,0 +1,111 @@
+{
+  "name": "pl_ingest_domain",
+  "properties": {
+    "description": "Copies one bounded REST entity to immutable raw storage and starts standardization with correlated run metadata.",
+    "parameters": {
+      "domain": {"type": "string"},
+      "entity": {"type": "string"},
+      "source_base_url": {"type": "string"},
+      "source_relative_url": {"type": "string"},
+      "raw_storage_account": {"type": "string"},
+      "contract_path": {
+        "type": "string",
+        "defaultValue": "/Workspace/Shared/customer-analytics/contracts/customer.yaml"
+      },
+      "library_path": {
+        "type": "string",
+        "defaultValue": "/Workspace/Shared/customer-analytics/databricks/libs"
+      },
+      "watermark_from": {"type": "string"},
+      "watermark_to": {"type": "string"}
+    },
+    "variables": {
+      "batch_id": {"type": "String"}
+    },
+    "activities": [
+      {
+        "name": "Set batch identifier",
+        "type": "SetVariable",
+        "dependsOn": [],
+        "policy": {"secureOutput": false, "secureInput": false},
+        "typeProperties": {
+          "variableName": "batch_id",
+          "value": {"value": "@guid()", "type": "Expression"}
+        }
+      },
+      {
+        "name": "Copy bounded source data",
+        "type": "Copy",
+        "dependsOn": [
+          {"activity": "Set batch identifier", "dependencyConditions": ["Succeeded"]}
+        ],
+        "policy": {
+          "timeout": "0.02:00:00",
+          "retry": 3,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "source": {
+            "type": "RestSource",
+            "httpRequestTimeout": "00:01:40",
+            "requestInterval": "00.00:00:00.010",
+            "requestMethod": "GET",
+            "paginationRules": {"supportRFC5988": "true"}
+          },
+          "sink": {
+            "type": "JsonSink",
+            "storeSettings": {"type": "AzureBlobFSWriteSettings"},
+            "formatSettings": {"type": "JsonWriteSettings"}
+          },
+          "enableStaging": false
+        },
+        "inputs": [
+          {
+            "referenceName": "ds_rest_entity",
+            "type": "DatasetReference",
+            "parameters": {
+              "base_url": {"value": "@pipeline().parameters.source_base_url", "type": "Expression"},
+              "relative_url": {"value": "@concat(pipeline().parameters.source_relative_url, '?updated_from=', pipeline().parameters.watermark_from, '&updated_to=', pipeline().parameters.watermark_to)", "type": "Expression"}
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "referenceName": "ds_raw_json",
+            "type": "DatasetReference",
+            "parameters": {
+              "path": {"value": "@concat(pipeline().parameters.domain, '/', pipeline().parameters.entity, '/ingest_date=', formatDateTime(utcNow(), 'yyyy-MM-dd'), '/run_id=', pipeline().RunId)", "type": "Expression"}
+            }
+          }
+        ]
+      },
+      {
+        "name": "Start standardization job",
+        "type": "DatabricksNotebook",
+        "dependsOn": [
+          {"activity": "Copy bounded source data", "dependencyConditions": ["Succeeded"]}
+        ],
+        "policy": {"timeout": "0.04:00:00", "retry": 1, "retryIntervalInSeconds": 60},
+        "typeProperties": {
+          "notebookPath": "/Shared/customer-analytics/standardize_customers",
+          "baseParameters": {
+            "domain": {"value": "@pipeline().parameters.domain", "type": "Expression"},
+            "entity": {"value": "@pipeline().parameters.entity", "type": "Expression"},
+            "run_id": {"value": "@pipeline().RunId", "type": "Expression"},
+            "batch_id": {"value": "@variables('batch_id')", "type": "Expression"},
+            "raw_path": {"value": "@concat('abfss://raw@', pipeline().parameters.raw_storage_account, '.dfs.core.windows.net/', pipeline().parameters.domain, '/', pipeline().parameters.entity, '/ingest_date=', formatDateTime(utcNow(), 'yyyy-MM-dd'), '/run_id=', pipeline().RunId)", "type": "Expression"},
+            "contract_path": {"value": "@pipeline().parameters.contract_path", "type": "Expression"},
+            "library_path": {"value": "@pipeline().parameters.library_path", "type": "Expression"}
+          }
+        },
+        "linkedServiceName": {
+          "referenceName": "ls_databricks",
+          "type": "LinkedServiceReference"
+        }
+      }
+    ],
+    "annotations": ["metadata-driven", "idempotent", "customer-analytics"]
+  }
+}

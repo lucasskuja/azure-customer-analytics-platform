@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install validation dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Validate Python style and syntax
+        run: |
+          ruff check databricks functions tests
+          python -m compileall -q databricks functions tests
+
+      - name: Run contract tests
+        run: pytest -q
+
+      - name: Validate JSON assets
+        shell: python
+        run: |
+          import json
+          from pathlib import Path
+          files = sorted(Path("adf").rglob("*.json")) + sorted(Path("databricks").rglob("*.json")) + sorted(Path("functions").glob("*.json"))
+          for path in files:
+              json.loads(path.read_text(encoding="utf-8"))
+              print(f"validated {path}")
+
+      - name: Lint serving SQL
+        run: sqlfluff lint sql
+
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/terraform
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+
+      - name: Check Terraform formatting
+        run: terraform fmt -check -recursive
+
+      - name: Initialize Terraform without a backend
+        run: terraform init -backend=false
+
+      - name: Validate Terraform
+        run: terraform validate
+

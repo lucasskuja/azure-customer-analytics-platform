@@ -1,0 +1,14 @@
+{
+  "name": "ls_databricks",
+  "properties": {
+    "annotations": ["managed-identity", "environment-parameterized"],
+    "type": "AzureDatabricks",
+    "typeProperties": {
+      "domain": "https://adb-<workspace-id>.<region>.azuredatabricks.net",
+      "authentication": "MSI",
+      "workspaceResourceId": "/subscriptions/<subscription-id>/resourceGroups/<resource-group>/providers/Microsoft.Databricks/workspaces/<workspace>",
+      "existingClusterId": "<policy-controlled-job-cluster>"
+    }
+  }
+}
+

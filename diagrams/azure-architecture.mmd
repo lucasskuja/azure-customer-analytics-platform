@@ -1,0 +1,36 @@
+flowchart LR
+    subgraph Sources
+        CRM["CRM / customer master"]
+        ORD["Orders database"]
+        SUB["Subscription events"]
+        MKT["Marketing APIs"]
+        ENG["Product engagement"]
+        SUP["Support tickets"]
+    end
+
+    subgraph Azure["Azure platform"]
+        ADF["Azure Data Factory\ncontrol and ingestion"]
+        FUNC["Azure Functions\nwebhooks and callbacks"]
+        RAW["ADLS Gen2\nraw / immutable"]
+        STD["ADLS Gen2 + Delta\nstandardized"]
+        DBX["Azure Databricks\nquality and transformation"]
+        CUR["ADLS Gen2 + Delta\ncurated products"]
+        SQL["Azure SQL\nserving marts"]
+        MON["Azure Monitor + Log Analytics\ntelemetry and alerts"]
+        KV["Key Vault + managed identities"]
+    end
+
+    BI["Power BI / analysts"]
+    DS["Data science / activation"]
+
+    CRM & ORD & MKT & SUP --> ADF
+    SUB & ENG --> FUNC --> RAW
+    ADF --> RAW
+    RAW --> DBX --> STD
+    STD --> DBX --> CUR
+    CUR --> SQL
+    CUR --> DS
+    SQL --> BI
+    KV -. access .-> ADF & DBX & FUNC
+    ADF & DBX & FUNC & SQL --> MON
+
